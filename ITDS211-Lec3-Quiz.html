@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITDS211 OS · Lecture 3 CPU Scheduling — ข้อสอบฝึก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef3fa; --surface:#ffffff; --ink:#132238; --muted:#4a5b74; --line:#d4deec;
+  --accent:#1d5fc4; --accent-2:#3b82f6; --accent-ink:#ffffff; --accent-soft:#e6eefb;
+  --bad:#b42323; --bad-soft:#fbe9e9; --ok:#1a7f3c; --ok-soft:#e3f5e8;
+  --shadow:0 1px 2px rgba(19,34,56,.06),0 10px 30px rgba(19,34,56,.08);
+}
+[data-theme=dark]{
+  --bg:#0b1320; --surface:#142035; --ink:#e7eef9; --muted:#a3b3c9; --line:#2a3a52;
+  --accent:#6ea4ff; --accent-2:#93bcff; --accent-ink:#0b1320; --accent-soft:#1b2d4a;
+  --bad:#ff8a8a; --bad-soft:#3a1c22; --ok:#5fd38a; --ok-soft:#163626;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+::selection{background:var(--accent);color:var(--accent-ink)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans Thai",system-ui,sans-serif;transition:background .25s,color .25s}
+.wrap{max-width:44rem;margin:0 auto;padding:0 1.25rem 4rem}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px)}
+.bar{max-width:44rem;margin:0 auto;padding:.75rem 1.25rem .5rem;display:flex;align-items:center;gap:.75rem}
+.bar strong{font-weight:700;letter-spacing:.01em}
+.score{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:.92rem}
+.score b{color:var(--ink)}
+.icon-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);width:2.4rem;height:2.4rem;border-radius:.7rem;display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.track{max-width:44rem;margin:0 auto;padding:0 1.25rem .6rem}
+.prog{height:.4rem;border-radius:1rem;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:inherit;transition:width .3s}
+h1{font-size:clamp(1.4rem,4vw,1.8rem);line-height:1.25;margin:1.5rem 0 .25rem;text-wrap:balance}
+.lead{color:var(--muted);margin:0 0 1.25rem;font-size:.95rem}
+/* ตัวเลือกข้อ: จุดสีบอกสถานะ */
+.dots{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 1.25rem}
+.dot{font:600 .8rem/1 "IBM Plex Sans Thai",sans-serif;font-variant-numeric:tabular-nums;width:2rem;height:2rem;border-radius:.55rem;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.dot:hover{border-color:var(--accent);color:var(--ink)}
+.dot.r{background:var(--ok);border-color:var(--ok);color:var(--accent-ink)}
+.dot.w{background:var(--bad);border-color:var(--bad);color:#fff}
+[data-theme=dark] .dot.w{color:#2a0d10}
+.dot.cur{outline:2px solid var(--ink);outline-offset:2px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:1.1rem;padding:1.5rem;box-shadow:var(--shadow);border-top:4px solid var(--accent)}
+.qhead{display:flex;align-items:center;gap:.6rem;margin-bottom:.75rem;flex-wrap:wrap}
+.qn{font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+.chip{font-size:.78rem;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:.15rem .6rem;border-radius:1rem}
+.qt{margin:0 0 1.1rem;font-weight:500;font-size:1.05rem;white-space:pre-line}
+.opts{display:grid;gap:.55rem}
+.opt{display:flex;gap:.75rem;align-items:center;text-align:left;width:100%;font:inherit;color:inherit;background:transparent;border:1.5px solid var(--line);border-radius:.8rem;padding:.75rem .9rem;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.opt:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.opt:active:not(:disabled){transform:scale(.99)}
+.opt:disabled{cursor:default}
+.opt .l{flex:none;width:1.9rem;height:1.9rem;border-radius:.5rem;display:grid;place-items:center;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.right .l{background:var(--ok);color:var(--accent-ink)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt.wrong .l{background:var(--bad);color:var(--surface)}
+.opt svg{margin-left:auto;flex:none}
+/* เฉลย */
+.why{margin-top:1.1rem;border-radius:.8rem;background:var(--ok-soft);border-left:4px solid var(--ok);padding:.9rem 1rem}
+.why.bad{background:var(--bad-soft);border-left-color:var(--bad)}
+.verdict{font-weight:700;margin:0 0 .5rem;color:var(--ok)}
+.why.bad .verdict{color:var(--bad)}
+.steps{margin:0;padding-left:1.1rem;display:grid;gap:.3rem}
+.steps li::marker{color:var(--muted)}
+.glabel{margin:.8rem 0 .3rem;font-size:.8rem;font-weight:600;color:var(--muted)}
+pre{font:500 .85rem/1.55 "IBM Plex Mono",monospace;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:.55rem;padding:.65rem .8rem;overflow-x:auto;margin:0}
+.nav{display:flex;gap:.6rem;margin-top:1rem}
+.nav .btn:last-child{margin-left:auto}
+.btn{font:inherit;font-weight:600;background:var(--accent);color:var(--accent-ink);border:0;border-radius:.7rem;padding:.65rem 1.3rem;cursor:pointer}
+.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default;filter:none}
+.hint{color:var(--muted);font-size:.82rem;text-align:center;margin-top:1rem}
+kbd{font:500 .75rem "IBM Plex Mono",monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:.3rem;padding:0 .3rem;background:var(--surface)}
+#result{background:var(--surface);border:1px solid var(--line);border-radius:1.1rem;padding:1.5rem;box-shadow:var(--shadow);border-top:4px solid var(--accent)}
+#result h2{margin:0 0 .5rem;font-size:1.15rem;color:var(--accent)}
+.big{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.mods{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
+.mods li{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;font-variant-numeric:tabular-nums}
+.mods .mb{grid-column:1/-1;height:.35rem;border-radius:1rem;background:var(--line);overflow:hidden}
+.mods .mb i{display:block;height:100%;background:var(--ok)}
+.mods li.weak span:first-child{color:var(--bad);font-weight:600}
+.mods li.weak .mb i{background:var(--bad)}
+.acts{display:flex;gap:.6rem;flex-wrap:wrap}
+a{color:var(--accent);text-underline-offset:3px}
+@media (max-width:520px){.q,#result{padding:1.1rem}.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <strong>OS · Lec 3</strong>
+    <span class="score" aria-live="polite">ตอบแล้ว <b id="done">0</b>/<span class="total"></span> · ถูก <b id="right">0</b></span>
+    <button class="icon-btn" id="theme" aria-label="สลับธีมสว่าง/มืด">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+  <div class="track"><div class="prog" role="progressbar" aria-label="ความคืบหน้า"><i id="progbar"></i></div></div>
+</header>
+
+<main class="wrap">
+  <h1>ข้อสอบฝึก CPU Scheduling</h1>
+  <p class="lead">แบบเดียวกับควิซ อ.สุดสงวน: ปรนัย a–d ตรวจทันที · <span class="total"></span> ข้อ ครอบคลุม Lecture 3 ทั้ง 48 สไลด์ · เขียว = ถูก แดง = ผิด</p>
+  <nav class="dots" id="dots" aria-label="เลือกข้อ"></nav>
+  <div id="quiz"></div>
+  <section id="result" hidden>
+    <h2>ผลสอบ</h2>
+    <div class="big" id="pct"></div>
+    <p id="msg"></p>
+    <ul class="mods" id="mods"></ul>
+    <p>อ่านทวนหัวข้อสีแดงใน <a href="https://app.notion.com/p/426a2a539c988159a31eea86d377c606" target="_blank" rel="noopener">สรุป Lecture 3 บน Notion</a></p>
+    <div class="acts"><button class="btn" id="wrongOnly">ทำเฉพาะข้อที่ผิด</button><button class="btn ghost" id="again">ทำใหม่ทั้งหมด</button></div>
+  </section>
+</main>
+
+<script>
+const M = ["", "M1 พื้นฐาน", "M2 Metrics และสูตร", "M3 FIFO / SJF / STCF / Priority", "M4 Round Robin", "M5 Scheduling ที่มี I/O", "M6 MLFQ", "M7 Linux / Windows"];
+const SET = `ข้อมูลชุดนี้ (มีเวลามาถึงต่างกัน):
+P1 AT 0 BT 8 · P2 AT 1 BT 4 · P3 AT 2 BT 9 · P4 AT 3 BT 5`;
+const Q = [
+ {m:1,q:"ช่วง I/O burst ของ Process ถ้า OS ไม่สลับ Process อื่นเข้ามา จะเกิดอะไรกับ CPU",
+  o:["CPU ว่าง (idle) ไม่ได้ทำงาน","CPU ทำงานหนักขึ้นเพื่อช่วย I/O","Process ถูกลบออกจาก memory","I/O device ใช้ CPU แทน"],a:0,
+  w:"สไลด์ 5: ระหว่าง I/O burst CPU ว่าง = BAD ทางแก้คือสลับ Process อื่นที่ต้องการ CPU เข้ามา"},
+ {m:1,q:"Process ที่มี CPU burst สั้น ๆ แต่เกิดบ่อยมาก (เช่น Notepad ที่รอคนพิมพ์) เรียกว่าอะไร",
+  o:["CPU-bound process","I/O-bound process","Real-time process","Batch process"],a:1,
+  w:"สไลด์ 6: I/O-bound = ใช้เวลารอ I/O มากกว่าคำนวณ จึงมี CPU burst สั้นแต่บ่อย ส่วน CPU-bound คือ burst ยาวไม่กี่ครั้ง"},
+ {m:1,q:"Multiprogramming ช่วยให้เกิดผลข้อใด",
+  o:["CPU มีหลาย core จริง ๆ","ดูเหมือนมี CPU หลายตัว (virtual CPUs) จากการสลับ Process","Process ไม่ต้องรอ I/O อีกต่อไป","ไม่ต้องมี ready queue"],a:1,
+  w:"สไลด์ 7: OS สลับ (deschedule / schedule) Process เร็วมากจนเกิดภาพลวงว่ามีหลาย CPU"},
+ {m:2,q:"Response time หมายถึงข้อใด",
+  o:["เวลาตั้งแต่มาถึงจนทำเสร็จ","เวลาที่รอใน ready queue ทั้งหมด","เวลาตั้งแต่ส่งคำขอจนได้รันครั้งแรก","จำนวนงานที่เสร็จต่อหน่วยเวลา"],a:2,
+  w:"สไลด์ 13: Response = จนได้ผลตอบสนองแรก (first run) ไม่ใช่ทั้งหมด · ข้อ a คือ Turnaround · ข้อ b คือ Waiting · ข้อ d คือ Throughput"},
+ {m:2,q:"ข้อใด ไม่ใช่ เป้าหมายของ Batch systems",
+  o:["Throughput","Turnaround time","CPU utilization","Response time"],a:3,
+  w:"สไลด์ 11–12: Response time เป็นเป้าหมายของ Interactive systems ส่วน Batch เน้น throughput, turnaround, CPU utilization"},
+ {m:2,q:"ระบบทำ Process เสร็จ 5 ตัวในเวลา 25 ms ค่า Throughput เท่ากับเท่าไร",
+  o:["5 process/ms","0.2 process/ms","25 process/ms","125 process/ms"],a:1,
+  w:"Throughput = จำนวนที่เสร็จ ÷ เวลา = 5 ÷ 25 = 0.2 process/ms"},
+ {m:2,q:"FIFO: P1 = 24, P2 = 3, P3 = 3 มาถึงพร้อมกันที่ T = 0 (ตัวอย่างสไลด์ 14)\nWaiting time ของ P3 เท่ากับเท่าไร",
+  o:["3","24","27","30"],a:2,
+  w:"P3 ต้องรอ P1 กับ P2 ทำเสร็จก่อน → 24 + 3 = 27 (Turnaround ของ P3 = 30)",
+  g:"0                        24   27   30\n[          P1           ][P2 ][P3 ]"},
+ {m:2,q:"Process มาถึงที่เวลา 3 ทำเสร็จที่เวลา 15 และมี Burst time = 5\nWaiting time เท่ากับเท่าไร",
+  o:["12","10","7","2"],a:2,
+  w:"TAT = CT − AT = 15 − 3 = 12 → WT = TAT − BT = 12 − 5 = 7 (ข้อ a คือ TAT หลุมพรางที่ลืมลบ BT)"},
+ {m:3,q:"ปัญหา Convoy Effect (งานสั้นติดคิวหลังงานยาว) เกิดกับอัลกอริทึมใดชัดที่สุด",
+  o:["FIFO","STCF","Round Robin","MLFQ"],a:0,
+  w:"สไลด์ 19: FIFO ทำตามลำดับมาก่อน งานยาวที่มาก่อนทำให้งานสั้นรอนาน เหมือนคิวซูเปอร์มาร์เก็ต"},
+ {m:3,q:"A = 100s, B = 10s, C = 10s มาถึงที่ T = 0 พร้อมกัน ใช้ FIFO (ลำดับ A, B, C)\nAverage Turnaround Time เท่ากับเท่าไร",
+  o:["20","50","103.3","110"],a:3,
+  w:"(100 + 110 + 120) / 3 = 110",
+  g:"0                      100  110  120\n[          A          ][ B ][ C ]"},
+ {m:3,q:"ข้อมูลเดียวกับข้อก่อน (A = 100, B = 10, C = 10 มาที่ T = 0) แต่ใช้ SJF\nAverage Turnaround Time เท่ากับเท่าไร",
+  o:["20","50","103.3","110"],a:1,
+  w:"SJF เลือกงานสั้นก่อน: B, C, A → (10 + 20 + 120) / 3 = 50",
+  g:"0    10   20                      120\n[ B ][ C ][          A           ]"},
+ {m:3,q:"A = 100 มาที่ T = 0 ส่วน B = 10 และ C = 10 มาที่ T = 10 ใช้ STCF\nAverage Turnaround Time เท่ากับเท่าไร",
+  o:["50","103.3","110","120"],a:0,
+  w:"T = 10: B, C เหลือ 10 < A เหลือ 90 → แย่ง CPU · TAT: A = 120 − 0, B = 20 − 10, C = 30 − 10 → (120 + 10 + 20) / 3 = 50 (ถ้าเป็น SJF ที่แย่งไม่ได้จะได้ 103.3)",
+  g:"0    10   20   30                    120\n[ A ][ B ][ C ][          A         ]"},
+ {m:3,q:"อัลกอริทึมคู่ใดเป็นแบบ Non-preemptive ทั้งคู่",
+  o:["FIFO และ SJF","SJF และ STCF","STCF และ Round Robin","FIFO และ Round Robin"],a:0,
+  w:"สไลด์ 22: Non-preemptive = ได้ CPU แล้วถือจนจบหรือรอ I/O เอง → FIFO, SJF · STCF และ RR แย่งได้ (preemptive)"},
+ {m:3,q:"Priority (เลขน้อย = สำคัญ) ทุกตัวมาที่ T = 0\nP1 BT 10 pri 3 · P2 BT 1 pri 1 · P3 BT 2 pri 4 · P4 BT 1 pri 5 · P5 BT 5 pri 2\nAverage Turnaround Time เท่ากับเท่าไร",
+  o:["8.2","9.6","12","13.2"],a:2,
+  w:"ลำดับ P2 → P5 → P1 → P3 → P4 · TAT = 1, 6, 16, 18, 19 → 60 / 5 = 12 (ข้อ a = Average Waiting time)",
+  g:"0  1      6          16  18  19\n[P2][ P5 ][    P1    ][P3][P4]"},
+ {m:3,q:"ปัญหา Starvation (งาน priority ต่ำไม่ได้ CPU เลย) เป็นจุดอ่อนหลักของอัลกอริทึมใด",
+  o:["FIFO","Round Robin","Priority scheduling","MLFQ ที่มี Priority Boost"],a:2,
+  w:"สไลด์ 24: Priority อาจทำให้งาน priority ต่ำอดตาย ส่วน MLFQ แก้ด้วย Priority Boost (Rule 5) และ RR ยุติธรรมกับทุกงาน"},
+ {m:4,q:"ใน Round Robin ถ้าตั้ง time quantum (q) ใหญ่มากเกินไป จะเกิดอะไรขึ้น",
+  o:["Context switch เยอะเกินไป","กลายเป็น FIFO","กลายเป็น SJF","Response time ดีขึ้น"],a:1,
+  w:"สไลด์ 26: q ใหญ่ → งานจบก่อนหมด quantum ทุกครั้ง = FIFO · q เล็กเกินไป → context switch overhead สูง"},
+ {m:4,q:"A, B, C มาพร้อมกันที่ T = 0 ใช้งานละ 5s ใช้ RR q = 1\nAverage Response Time เท่ากับเท่าไร",
+  o:["0","1","5","14"],a:1,
+  w:"ได้รันครั้งแรกที่ 0, 1, 2 → (0 + 1 + 2) / 3 = 1 (SJF จะได้ 5)",
+  g:"0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15\n|A|B|C|A|B|C|A|B|C|A|B |C |A |B |C |"},
+ {m:4,q:"ข้อมูลเดียวกับข้อก่อน (A, B, C งานละ 5s, RR q = 1)\nAverage Turnaround Time เท่ากับเท่าไร",
+  o:["10","13","14","15"],a:2,
+  w:"เสร็จที่ 13, 14, 15 → 42 / 3 = 14 · ถ้าใช้ SJF ได้ 10 → RR ดีกับ response แต่แย่กับ turnaround (สไลด์ 27–28; สไลด์ 27 พิมพ์ 15s แต่ตัวเลขคิดจาก 5s)"},
+ {m:4,q:"time slice = 10 ms และ context switch ใช้ 1 ms เวลาที่เสียไปกับ context switch ประมาณเท่าไร",
+  o:["1%","10%","50%","90%"],a:1,
+  w:"สไลด์ 29: ประมาณ 10% (คิดละเอียด 1 / 11 ≈ 9.1%) จึงควรให้ q ใหญ่กว่าเวลา context switch มาก ๆ"},
+ {m:4,q:SET+"\nใช้ FCFS · Average Waiting Time เท่ากับเท่าไร",
+  o:["6.5","7.75","8.75","15.25"],a:2,
+  w:"CT = 8, 12, 21, 26 → TAT = 8, 11, 19, 23 → WT = TAT − BT = 0, 7, 10, 18 → 35 / 4 = 8.75 (ข้อ d = Avg TAT)",
+  g:"0        8    12         21     26\n[  P1   ][P2 ][   P3    ][ P4  ]"},
+ {m:4,q:SET+"\nใช้ STCF (SRTF) · Average Turnaround Time เท่ากับเท่าไร",
+  o:["13","14.25","15.25","18.25"],a:0,
+  w:"T1: P2 (4) < P1 เหลือ 7 → แย่ง · T5: P4 (5) สั้นสุด · แล้ว P1, P3 · CT = 17, 5, 26, 10 → TAT = 17, 4, 24, 7 → 52 / 4 = 13",
+  g:"0 1      5      10       17         26\n|P1|  P2  |  P4  |   P1   |   P3    |"},
+ {m:4,q:SET+"\nใช้ Round Robin q = 4 (งานมาใหม่เข้าคิวก่อนงานที่เพิ่งหมด quantum)\nP4 ทำเสร็จที่เวลาเท่าไร",
+  o:["16","20","25","26"],a:2,
+  w:"P4 ได้รอบแรก 12–16 (เหลือ 1) แล้วได้อีกครั้งที่ 24–25 → เสร็จที่ 25",
+  g:"0    4    8    12   16   20   24 25 26\n|P1  |P2  |P3  |P4  |P1  |P3  |P4|P3|"},
+ {m:5,q:"A และ B ใช้ CPU คนละ 50 ms โดย A ต้องรอ disk 10 ms ทุก ๆ 10 ms ของ CPU\nถ้าใช้ STCF แบบให้ CPU กับ I/O ทำซ้อนกัน (overlap) Average Turnaround Time เท่ากับเท่าไร",
+  o:["90","95","100","115"],a:1,
+  w:"สไลด์ 33: ตอน A รอ disk ให้ B ใช้ CPU → A เสร็จ 90, B เสร็จ 100 → (90 + 100) / 2 = 95 · ถ้าไม่ซ้อนกันได้ 115 (สไลด์ 32)",
+  g:"CPU : [A ][B ][A ][B ][A ][B ][A ][B ][A ][B ]\nDisk:     [A ]    [A ]    [A ]    [A ]\n      0   10  20  30  40  50  60  70  80  90  100"},
+ {m:5,q:"เมื่อ Process ถูก block เพราะรอ I/O scheduler ควรทำอย่างไร",
+  o:["ให้ CPU รอจนกว่า I/O เสร็จ","เลือก Process อื่นมารันแทน","ยุติ Process นั้นทันที","เพิ่ม time quantum ให้ Process นั้น"],a:1,
+  w:"สไลด์ 31: ตอนถูก block ให้เลือกงานอื่นมารัน และเมื่อ I/O เสร็จ scheduler ตัดสินใจได้ว่าจะให้งานนั้นกลับมารันทันทีไหม"},
+ {m:6,q:"ใน MLFQ งานใหม่ที่เพิ่งเข้าระบบจะถูกวางไว้ที่ใด",
+  o:["คิวล่างสุด","คิวที่ว่างที่สุด","คิวบนสุด (priority สูงสุด)","สุ่มคิว"],a:2,
+  w:"Rule 3 (สไลด์ 37): งานใหม่เข้าคิวบนสุด ถ้าเป็นงานสั้นจะจบก่อนตกคิว → ได้ผลคล้าย SJF โดยไม่ต้องรู้ความยาวงาน"},
+ {m:6,q:"กฎข้อใดของ MLFQ ป้องกันโปรแกรมโกง (gaming) ที่ปล่อย CPU ก่อนหมด time slice นิดเดียว",
+  o:["Rule 1","Rule 2","Rule 4 นับ time allotment สะสมต่อคิว","Rule 3"],a:2,
+  w:"สไลด์ 40: Rule 4 ใช้ time allotment ครบเมื่อไหร่ตกคิวทันที ไม่ว่าจะปล่อย CPU กี่ครั้ง"},
+ {m:6,q:"Rule 5 Priority Boost (ย้ายทุกงานขึ้นคิวบนสุดทุกช่วงเวลา S) แก้ปัญหาใดเป็นหลัก",
+  o:["Convoy effect","Starvation","Context switch overhead","Gaming the scheduler"],a:1,
+  w:"สไลด์ 41: ป้องกันงานในคิวล่างอดตาย และช่วยประเมินใหม่เมื่องานเปลี่ยนพฤติกรรม"},
+ {m:6,q:"MLFQ 3 คิว: Q0 = RR q 8 ms · Q1 = RR q 16 ms · Q2 = FCFS\nงานหนึ่งต้องใช้ CPU รวม 30 ms (มาคนเดียว) จะได้รันใน Q2 กี่ ms",
+  o:["0","6","14","22"],a:1,
+  w:"Q0 ได้ 8 (เหลือ 22) → Q1 ได้ 16 (เหลือ 6) → ตกไป Q2 รันอีก 6 ms จนจบ (สไลด์ 42)"},
+ {m:7,q:"Linux CFS เลือก task ใดมารันเป็นตัวถัดไป",
+  o:["task ที่ nice value สูงสุด","task ที่ virtual runtime ต่ำที่สุด","task ที่มาถึงก่อน","task ที่ burst สั้นที่สุด"],a:1,
+  w:"สไลด์ 45: CFS เลือก vruntime ต่ำสุด เก็บ task ใน Red-Black Tree เพื่อหาได้เร็ว"},
+ {m:7,q:"task ใน Linux ที่มี nice value = −20 ข้อใดถูก",
+  o:["priority ต่ำสุด และ physical runtime < virtual runtime","priority สูงสุด และ physical runtime > virtual runtime","priority ปกติ และ physical = virtual","เป็น real-time task อัตโนมัติ"],a:1,
+  w:"สไลด์ 45: nice −20 = priority สูงสุด · nice ต่ำ → physical > virtual (vruntime ขึ้นช้า → ได้รันบ่อย) · nice 0 → เท่ากัน"},
+ {m:7,q:"Windows ใช้ priority 32 ระดับ ช่วงใดเป็น Real-time class",
+  o:["0–15","1–15","16–31","0 เท่านั้น"],a:2,
+  w:"สไลด์ 46: Variable class = 1–15 · Real-time class = 16–31 · Priority 0 = memory-management thread"}
+];
+
+const $ = s => document.querySelector(s);
+const check = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const cross = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+let ans = {}, pool = [], cur = 0; // ans: ข้อ -> ตัวเลือกที่กด, pool: ลำดับข้อที่กำลังทำ
+
+function start(list){
+  pool = list; list.forEach(i => delete ans[i]); cur = 0;
+  $("#result").hidden = true; show();
+}
+
+function show(){
+  const i = pool[cur], x = Q[i], picked = ans[i];
+  const done = picked !== undefined;
+  let h = `<article class="q"><div class="qhead"><span class="qn">ข้อ ${i+1}</span><span class="chip">${M[x.m]}</span></div>
+    <p class="qt">${esc(x.q)}</p><div class="opts">` +
+    x.o.map((o, j) => {
+      const c = !done ? "" : j === x.a ? "right" : j === picked ? "wrong" : "";
+      const ic = c === "right" ? check : c === "wrong" ? cross : "";
+      return `<button class="opt ${c}" data-j="${j}" ${done ? "disabled" : ""}><span class="l">${"abcd"[j]}</span><span>${esc(o)}</span>${ic}</button>`;
+    }).join("") + `</div>`;
+  if (done) {
+    const ok = picked === x.a;
+    h += `<div class="why ${ok ? "" : "bad"}"><p class="verdict">${ok ? "ถูกต้อง" : "ผิด · คำตอบคือ " + "abcd"[x.a] + ". " + esc(x.o[x.a])}</p>
+      <ul class="steps">${x.w.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul>
+      ${x.g ? `<p class="glabel">Gantt chart</p><pre>${esc(x.g)}</pre>` : ""}</div>`;
+  }
+  const last = cur === pool.length - 1;
+  h += `<div class="nav"><button class="btn ghost" id="prev" ${cur === 0 ? "disabled" : ""}>ก่อนหน้า</button>
+    <button class="btn" id="next">${last ? "ดูผลสอบ" : "ข้อถัดไป"}</button></div></article>
+    <p class="hint">คีย์ลัด: <kbd>A</kbd>–<kbd>D</kbd> หรือ <kbd>1</kbd>–<kbd>4</kbd> เลือกคำตอบ · <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนข้อ</p>`;
+  $("#quiz").innerHTML = h;
+  $("#prev").onclick = () => go(cur - 1);
+  $("#next").onclick = () => last ? finish() : go(cur + 1);
+  tally();
+}
+
+function go(k){ if (k >= 0 && k < pool.length) { cur = k; show(); } }
+
+function pick(j){
+  const i = pool[cur]; if (ans[i] !== undefined) return;
+  ans[i] = j; show();
+}
+
+$("#quiz").addEventListener("click", e => {
+  const b = e.target.closest(".opt"); if (b && !b.disabled) pick(+b.dataset.j);
+});
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !$("#result").hidden) return;
+  const k = e.key.toLowerCase(), j = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
+  if (j >= 0 && k.length === 1) pick(j);
+  else if (e.key === "ArrowRight") go(cur + 1);
+  else if (e.key === "ArrowLeft") go(cur - 1);
+});
+
+function tally(){
+  const keys = Object.keys(ans), right = keys.filter(i => ans[i] === Q[i].a).length;
+  $("#done").textContent = keys.length; $("#right").textContent = right;
+  $("#progbar").style.width = keys.length / Q.length * 100 + "%";
+  $("#dots").innerHTML = Q.map((x, i) => {
+    const s = ans[i] === undefined ? "" : ans[i] === x.a ? "r" : "w";
+    const p = pool.indexOf(i);
+    return `<button class="dot ${s} ${p === cur && $("#result").hidden ? "cur" : ""}" data-p="${p}" ${p < 0 ? "disabled" : ""} aria-label="ข้อ ${i+1}">${i+1}</button>`;
+  }).join("");
+}
+$("#dots").addEventListener("click", e => {
+  const d = e.target.closest(".dot"); if (!d || d.disabled) return;
+  $("#result").hidden = true; go(+d.dataset.p); if (!$("#quiz").innerHTML) show();
+  $("#quiz").hidden = false;
+});
+
+function finish(){
+  const right = Q.filter((x, i) => ans[i] === x.a).length;
+  const pct = Math.round(right / Q.length * 100);
+  $("#pct").textContent = `${right}/${Q.length} · ${pct}%`;
+  $("#msg").textContent = Object.keys(ans).length < Q.length ? "ยังทำไม่ครบทุกข้อ ข้อที่ยังไม่ตอบนับเป็นผิด" :
+    pct >= 80 ? "พร้อมสอบแล้ว ทวนเฉพาะข้อที่ผิดพอ" : pct >= 50 ? "ผ่านครึ่ง ทวนหัวข้อสีแดงแล้วทำใหม่อีกรอบ" : "ยังไม่พร้อม อ่านสรุป Notion ตามหัวข้อสีแดงก่อนแล้วกลับมาทำใหม่";
+  $("#mods").innerHTML = M.slice(1).map((name, k) => {
+    const idx = Q.map((x, i) => x.m === k + 1 ? i : -1).filter(i => i >= 0);
+    const r = idx.filter(i => ans[i] === Q[i].a).length;
+    return `<li class="${r < idx.length ? "weak" : ""}"><span>${name}</span><span>${r}/${idx.length}</span><span class="mb"><i style="width:${r / idx.length * 100}%"></i></span></li>`;
+  }).join("");
+  $("#wrongOnly").hidden = right === Q.length;
+  $("#quiz").hidden = true; $("#result").hidden = false; tally();
+  scrollTo({top: 0, behavior: "smooth"});
+}
+const reopen = list => { $("#quiz").hidden = false; start(list); scrollTo({top: 0, behavior: "smooth"}); };
+$("#again").onclick = () => { ans = {}; reopen(Q.map((_, i) => i)); };
+$("#wrongOnly").onclick = () => reopen(Q.map((x, i) => i).filter(i => ans[i] !== Q[i].a));
+
+const root = document.documentElement;
+root.dataset.theme = localStorage.osTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+$("#theme").onclick = () => localStorage.osTheme = root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+
+// self-check: every question has 4 options and a valid answer index
+console.assert(Q.every(x => x.o.length === 4 && x.a >= 0 && x.a < 4 && M[x.m]), "quiz data broken");
+document.querySelectorAll(".total").forEach(e => e.textContent = Q.length);
+start(Q.map((_, i) => i));
+</script>
+</body>
+</html>
